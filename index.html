@@ -40,6 +40,11 @@
     button:hover {
       background: #cc1c13;
     }
+    #feedback {
+      margin-left: 10px;
+      font-size: 14px;
+      color: #ff6666;
+    }
     #player {
       flex: 1;
       position: relative;
@@ -58,9 +63,9 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      color: #fff;
-      font-size: 18px;
       display: none;
+      color: #fff;
+      text-align: center;
     }
     .spinner {
       border: 4px solid rgba(255, 255, 255, 0.2);
@@ -69,7 +74,7 @@
       width: 40px;
       height: 40px;
       animation: spin 1s linear infinite;
-      margin: auto;
+      margin-bottom: 10px;
     }
     @keyframes spin {
       0% { transform: rotate(0deg); }
@@ -81,9 +86,13 @@
   <div id="controls">
     <input type="text" id="youtubeUrl" placeholder="Paste YouTube link here...">
     <button onclick="loadVideo()">Load Video</button>
+    <span id="feedback"></span>
   </div>
   <div id="player">
-    <div id="loading"><div class="spinner"></div></div>
+    <div id="loading">
+      <div class="spinner"></div>
+      <div>Loading video...</div>
+    </div>
     <iframe id="youtubeFrame"
       src=""
       frameborder="0"
@@ -93,40 +102,68 @@
   </div>
 
   <script>
+    const feedback = document.getElementById('feedback');
+    const loading = document.getElementById('loading');
+    const iframe = document.getElementById('youtubeFrame');
+
+    // Extract YouTube video ID from URL
     function extractVideoId(url) {
-      const regExp = /(?:youtube\.com\/.*v=|youtu\.be\/)([^&#?]+)/;
+      // Handles standard youtube.com/watch?v=xxx, youtu.be/xxx, or youtube.com/embed/xxx
+      const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&#?]+)/;
       const match = url.match(regExp);
       return match ? match[1] : null;
     }
 
+    // Update iframe to embed video
     function updateYouTubeVideo(videoId) {
-      const iframe = document.getElementById('youtubeFrame');
-      const loading = document.getElementById('loading');
-
       // Show loading spinner
       loading.style.display = "block";
+      feedback.textContent = '';
 
-      // Clear iframe first to force reload
+      // Clear src first to ensure onload fires
       iframe.src = "";
 
-      // When iframe finishes loading, hide spinner
-      iframe.onload = () => {
+      // Setup error handling: detect if video fails to load
+      let loadTimeout = setTimeout(() => {
         loading.style.display = "none";
+        feedback.textContent = "Error: Unable to load video. It may be private or unavailable.";
+      }, 8000); // 8-second timeout
+
+      iframe.onload = () => {
+        clearTimeout(loadTimeout);
+        loading.style.display = "none";
+        feedback.style.color = "#0f0";
+        feedback.textContent = "Video loaded successfully!";
+        setTimeout(() => { feedback.textContent = ''; }, 3000);
       };
 
-      iframe.src =
-        `https://www.youtube.com/embed/${videoId}` +
-        `?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&controls=0&disablekb=1`;
+      iframe.src = `https://www.youtube.com/embed/${videoId}` +
+                   `?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&controls=0&disablekb=1`;
     }
 
+    // Called when user clicks "Load Video"
     function loadVideo() {
+      feedback.style.color = "#ff6666"; // default color for errors
       const url = document.getElementById('youtubeUrl').value.trim();
-      const videoId = extractVideoId(url);
-      if (videoId) {
-        updateYouTubeVideo(videoId);
-      } else {
-        alert("Invalid YouTube URL");
+      if (!url) {
+        feedback.textContent = "Please enter a YouTube URL.";
+        return;
       }
+
+      const videoId = extractVideoId(url);
+      if (!videoId) {
+        feedback.textContent = "Invalid YouTube URL format.";
+        return;
+      }
+
+      // Optional: check for plausible video ID length (usually 11 characters)
+      if (videoId.length < 8 || videoId.length > 20) {
+        feedback.textContent = "Invalid YouTube video ID.";
+        return;
+      }
+
+      // Attempt to load video
+      updateYouTubeVideo(videoId);
     }
   </script>
 </body>
