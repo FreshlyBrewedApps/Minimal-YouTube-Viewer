@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <title>Minimal YouTube Embed</title>
+  <title>Minimal YouTube Embed with Controls</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <style>
     body {
@@ -43,7 +43,6 @@
     #feedback {
       margin-left: 10px;
       font-size: 14px;
-      color: #ff6666;
     }
     #player {
       flex: 1;
@@ -108,7 +107,6 @@
 
     // Extract YouTube video ID from URL
     function extractVideoId(url) {
-      // Handles standard youtube.com/watch?v=xxx, youtu.be/xxx, or youtube.com/embed/xxx
       const regExp = /(?:youtube\.com\/(?:watch\?v=|embed\/)|youtu\.be\/)([^&#?]+)/;
       const match = url.match(regExp);
       return match ? match[1] : null;
@@ -116,18 +114,16 @@
 
     // Update iframe to embed video
     function updateYouTubeVideo(videoId) {
-      // Show loading spinner
       loading.style.display = "block";
       feedback.textContent = '';
+      feedback.style.color = "#fff";
 
-      // Clear src first to ensure onload fires
-      iframe.src = "";
-
-      // Setup error handling: detect if video fails to load
+      iframe.src = ""; // reset first to ensure reload
       let loadTimeout = setTimeout(() => {
         loading.style.display = "none";
+        feedback.style.color = "#ff6666";
         feedback.textContent = "Error: Unable to load video. It may be private or unavailable.";
-      }, 8000); // 8-second timeout
+      }, 8000);
 
       iframe.onload = () => {
         clearTimeout(loadTimeout);
@@ -137,13 +133,14 @@
         setTimeout(() => { feedback.textContent = ''; }, 3000);
       };
 
+      // ✅ Show YouTube's built-in controls
       iframe.src = `https://www.youtube.com/embed/${videoId}` +
-                   `?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&controls=0&disablekb=1`;
+                   `?rel=0&modestbranding=1&iv_load_policy=3&playsinline=1&controls=1`;
     }
 
-    // Called when user clicks "Load Video"
+    // Handle button click
     function loadVideo() {
-      feedback.style.color = "#ff6666"; // default color for errors
+      feedback.style.color = "#ff6666";
       const url = document.getElementById('youtubeUrl').value.trim();
       if (!url) {
         feedback.textContent = "Please enter a YouTube URL.";
@@ -156,13 +153,11 @@
         return;
       }
 
-      // Optional: check for plausible video ID length (usually 11 characters)
       if (videoId.length < 8 || videoId.length > 20) {
         feedback.textContent = "Invalid YouTube video ID.";
         return;
       }
 
-      // Attempt to load video
       updateYouTubeVideo(videoId);
     }
   </script>
